@@ -73,9 +73,42 @@ scripts/
 - **School modules**: students, classes, subjects, attendance, exams, marks, report-cards, announcements
 - **Hospital modules**: patients, doctors, appointments, medical-records
 
+## RBAC (Role-Based Access Control)
+
+Session stores `userId`, `role`, and `institutionId`.
+
+| Role | Access |
+|------|--------|
+| `super_admin` | Full system access — all institutions, dashboard, user management |
+| `admin` | Their institution only — all modules, user management within institution |
+| `teacher` | Their school only — subjects (only theirs), attendance (their class), marks, exams (read), students (can enrol) |
+| `doctor/nurse/receptionist` | Their hospital only — patients, doctors, appointments, records |
+| `student/parent` | Portal only — access by admission number |
+
+### Backend middleware (`artifacts/api-server/src/lib/auth-middleware.ts`)
+- `requireAuth` — 401 if no session
+- `requireInstitutionAccess` — 403 if user's `institutionId` ≠ route's `:institutionId` (super_admin bypasses)
+- `requireRoles([...])` / `requireAdminOrAbove` / `requireTeacherOrAbove`
+
+All `/schools/:institutionId/*` and `/hospitals/:institutionId/*` routes protected.
+
+### Route-level restrictions
+- `POST /classes`, `POST /subjects`, `POST /exams`, `POST /report-cards/generate` → admin/super_admin only
+- `GET /subjects` → teachers see only their own subjects (filtered by `teacherId = userId`)
+- `POST /students` → teacher/admin/super_admin (class teachers can enrol)
+
+### Frontend role routing
+- `super_admin` → `/dashboard` after login
+- `admin/teacher/doctor/nurse` → `/institutions/:institutionId` after login  
+- `student/parent` → `/portal` after login
+- Teachers see "Teacher View" badge and only non-admin modules (no Classes management)
+- Layout navigation is role-specific (dynamic nav items per role)
+- Admin-only pages (`/dashboard`, `/institutions`, `/users`) redirect non-admins to their home route
+
 ## Features
 
 - Multi-institution, multi-type (school/hospital/other)
+- Comprehensive RBAC with institution-scoped access and role-based restrictions
 - Attendance register with per-student status (present/absent/late/excused)
 - Exam marks upload by subject; auto-calculated mean, grade, position
 - Report cards accessible via student/parent portal (admission number)

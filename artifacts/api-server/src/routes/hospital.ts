@@ -2,8 +2,11 @@ import { Router, type IRouter } from "express";
 import { eq, and, ilike, count } from "drizzle-orm";
 import { db, patientsTable, doctorsTable, appointmentsTable, medicalRecordsTable, activityLogTable, usersTable } from "@workspace/db";
 import { RegisterPatientBody, CreateDoctorBody, CreateAppointmentBody, UpdateAppointmentBody, CreateMedicalRecordBody } from "@workspace/api-zod";
+import { requireAuth, requireInstitutionAccess } from "../lib/auth-middleware";
 
 const router: IRouter = Router();
+
+router.use("/hospitals/:institutionId", requireAuth, requireInstitutionAccess);
 
 function generatePatientNumber(): string {
   return "P" + Date.now().toString().slice(-8);

@@ -8,6 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import type { User as UserType } from "@workspace/api-client-react";
+
+function getHomeRouteForUser(user: UserType): string {
+  if (user.role === "super_admin") return "/dashboard";
+  if (user.role === "student" || user.role === "parent") return "/portal";
+  if (user.institutionId) return `/institutions/${user.institutionId}`;
+  return "/dashboard";
+}
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -20,9 +28,10 @@ export default function Login() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     login.mutate({ data: { username, password } }, {
-      onSuccess: () => {
-        refetch();
-        setLocation("/dashboard");
+      onSuccess: async (data) => {
+        await refetch();
+        const user = (data as { user: UserType }).user;
+        setLocation(getHomeRouteForUser(user));
       },
       onError: () => {
         toast({ title: "Login failed", description: "Invalid username or password", variant: "destructive" });
@@ -32,11 +41,9 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex flex-col items-center justify-center p-4">
-      {/* Background grid */}
       <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAwIDEwIEwgNDAgMTAgTSAxMCAwIEwgMTAgNDAgTSAwIDIwIEwgNDAgMjAgTSAyMCAwIEwgMjAgNDAgTSAwIDMwIEwgNDAgMzAgTSAzMCAwIEwgMzAgNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlM2E1ZiIgb3BhY2l0eT0iMC4zIiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')] opacity-40 pointer-events-none" />
 
       <div className="relative w-full max-w-md">
-        {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 mb-4">
             <Building2 size={28} className="text-cyan-400" />
@@ -45,7 +52,6 @@ export default function Login() {
           <p className="text-blue-300/70 mt-1 text-sm">Enterprise Resource Planning Platform</p>
         </div>
 
-        {/* Stats row */}
         <div className="grid grid-cols-3 gap-3 mb-6">
           {[
             { label: "Schools", icon: "🏫" },
@@ -59,7 +65,6 @@ export default function Login() {
           ))}
         </div>
 
-        {/* Login card */}
         <Card className="bg-white/95 shadow-2xl border-0">
           <CardHeader className="pb-4">
             <CardTitle className="text-xl text-slate-800">Sign in to your account</CardTitle>
@@ -119,7 +124,6 @@ export default function Login() {
           </CardContent>
         </Card>
 
-        {/* Demo hint */}
         <div className="mt-4 bg-white/5 border border-white/10 rounded-lg p-3 text-center">
           <p className="text-blue-200/60 text-xs">Default admin: <span className="text-blue-200 font-mono">admin</span> / <span className="text-blue-200 font-mono">admin123</span></p>
         </div>

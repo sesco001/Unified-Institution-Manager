@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Student, SchoolClass } from "@workspace/api-client-react";
 
 export default function Students() {
@@ -26,6 +27,9 @@ export default function Students() {
   const [form, setForm] = useState({ admissionNumber: "", fullName: "", gender: "male", dateOfBirth: "", classId: "", parentName: "", parentPhone: "", parentEmail: "", address: "" });
   const qc = useQueryClient();
   const { toast } = useToast();
+
+  const { canManage, isTeacher } = useAuth();
+  const canEnrol = canManage || isTeacher;
 
   const { data, isLoading } = useListStudents(institutionId,
     { classId: classFilter !== "all" ? parseInt(classFilter, 10) : undefined, search: search || undefined },
@@ -77,7 +81,7 @@ export default function Students() {
             <h1 className="text-2xl font-bold">Students</h1>
             <p className="text-muted-foreground text-sm">{students?.length ?? 0} enrolled students</p>
           </div>
-          <Button onClick={() => setShowCreate(true)}><Plus size={16} className="mr-2" />Enrol Student</Button>
+          {canEnrol && <Button onClick={() => setShowCreate(true)}><Plus size={16} className="mr-2" />Enrol Student</Button>}
         </div>
 
         <div className="flex gap-3 flex-wrap">
@@ -101,7 +105,7 @@ export default function Students() {
             <div className="p-10 text-center text-muted-foreground">
               <User size={36} className="mx-auto opacity-30 mb-2" />
               <p>No students found</p>
-              <Button className="mt-3" size="sm" onClick={() => setShowCreate(true)}><Plus size={14} className="mr-1" />Enrol first student</Button>
+              {canEnrol && <Button className="mt-3" size="sm" onClick={() => setShowCreate(true)}><Plus size={14} className="mr-1" />Enrol first student</Button>}
             </div>
           ) : (
             <Table>
@@ -142,7 +146,7 @@ export default function Students() {
         </Card>
       </div>
 
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+      {canEnrol && <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Enrol Student</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2 max-h-96 overflow-y-auto pr-1">
@@ -208,7 +212,7 @@ export default function Students() {
             <Button onClick={handleCreate} disabled={createStudent.isPending}>{createStudent.isPending ? "Saving..." : "Enrol Student"}</Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </Layout>
   );
 }

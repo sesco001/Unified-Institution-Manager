@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Exam, SchoolClass } from "@workspace/api-client-react";
 
 const statusColors: Record<string, string> = {
@@ -38,6 +39,7 @@ export default function Exams() {
   const { data: classData } = useListClasses(institutionId, { query: { queryKey: getListClassesQueryKey(institutionId) } });
   const createExam = useCreateExam();
 
+  const { canManage } = useAuth();
   const exams = data as Exam[] | undefined;
   const classes = classData as SchoolClass[] | undefined;
 
@@ -73,7 +75,7 @@ export default function Exams() {
             <h1 className="text-2xl font-bold">Exams</h1>
             <p className="text-muted-foreground text-sm">{exams?.length ?? 0} exams configured</p>
           </div>
-          <Button onClick={() => setShowCreate(true)}><Plus size={16} className="mr-2" />Create Exam</Button>
+          {canManage && <Button onClick={() => setShowCreate(true)}><Plus size={16} className="mr-2" />Create Exam</Button>}
         </div>
 
         {isLoading ? (
@@ -84,7 +86,7 @@ export default function Exams() {
           <div className="text-center py-14 text-muted-foreground">
             <FileText size={36} className="mx-auto opacity-30 mb-2" />
             <p>No exams yet.</p>
-            <Button className="mt-3" size="sm" onClick={() => setShowCreate(true)}><Plus size={14} className="mr-1" />Create first exam</Button>
+            {canManage && <Button className="mt-3" size="sm" onClick={() => setShowCreate(true)}><Plus size={14} className="mr-1" />Create first exam</Button>}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -117,7 +119,7 @@ export default function Exams() {
         )}
       </div>
 
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+      {canManage && <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Create Exam</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
@@ -179,7 +181,7 @@ export default function Exams() {
             <Button onClick={handleCreate} disabled={createExam.isPending}>{createExam.isPending ? "Saving..." : "Create Exam"}</Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </Layout>
   );
 }

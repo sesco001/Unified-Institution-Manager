@@ -35,41 +35,52 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
-  const { user, isLoading } = useAuth();
+const LoadingSpinner = () => (
+  <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="text-center space-y-3">
+      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
+      <p className="text-sm text-muted-foreground">Loading...</p>
+    </div>
+  </div>
+);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-3">
-          <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
+function ProtectedRoute({ component: Component, roles }: { component: React.ComponentType; roles?: string[] }) {
+  const { user, isLoading, homeRoute } = useAuth();
+
+  if (isLoading) return <LoadingSpinner />;
+  if (!user) return <Redirect to="/" />;
+
+  if (roles && !roles.includes(user.role ?? "")) {
+    return <Redirect to={homeRoute} />;
   }
 
-  if (!user) {
-    return <Redirect to="/" />;
+  return <Component />;
+}
+
+function InstitutionRoute({ component: Component }: { component: React.ComponentType }) {
+  const { user, isLoading, homeRoute } = useAuth();
+
+  if (isLoading) return <LoadingSpinner />;
+  if (!user) return <Redirect to="/" />;
+
+  const restrictedRoles = ["student", "parent"];
+  if (restrictedRoles.includes(user.role ?? "")) {
+    return <Redirect to={homeRoute} />;
   }
 
   return <Component />;
 }
 
 function PublicRoute({ component: Component }: { component: React.ComponentType }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, homeRoute } = useAuth();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
-      </div>
-    );
-  }
+  if (isLoading) return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
+    </div>
+  );
 
-  if (user) {
-    return <Redirect to="/dashboard" />;
-  }
+  if (user) return <Redirect to={homeRoute} />;
 
   return <Component />;
 }
@@ -77,31 +88,27 @@ function PublicRoute({ component: Component }: { component: React.ComponentType 
 function Router() {
   return (
     <Switch>
-      {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Login} />} />
       <Route path="/portal" component={Portal} />
 
-      {/* Protected routes */}
-      <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
-      <Route path="/institutions" component={() => <ProtectedRoute component={Institutions} />} />
-      <Route path="/institutions/:id" component={() => <ProtectedRoute component={InstitutionDetail} />} />
-      <Route path="/users" component={() => <ProtectedRoute component={Users} />} />
+      <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} roles={["super_admin"]} />} />
+      <Route path="/institutions" component={() => <ProtectedRoute component={Institutions} roles={["super_admin", "admin"]} />} />
+      <Route path="/institutions/:id" component={() => <InstitutionRoute component={InstitutionDetail} />} />
+      <Route path="/users" component={() => <ProtectedRoute component={Users} roles={["super_admin", "admin"]} />} />
 
-      {/* School module */}
-      <Route path="/institutions/:id/school/students" component={() => <ProtectedRoute component={Students} />} />
-      <Route path="/institutions/:id/school/classes" component={() => <ProtectedRoute component={Classes} />} />
-      <Route path="/institutions/:id/school/subjects" component={() => <ProtectedRoute component={Subjects} />} />
-      <Route path="/institutions/:id/school/attendance" component={() => <ProtectedRoute component={Attendance} />} />
-      <Route path="/institutions/:id/school/exams" component={() => <ProtectedRoute component={Exams} />} />
-      <Route path="/institutions/:id/school/marks" component={() => <ProtectedRoute component={Marks} />} />
-      <Route path="/institutions/:id/school/report-cards" component={() => <ProtectedRoute component={ReportCards} />} />
-      <Route path="/institutions/:id/school/announcements" component={() => <ProtectedRoute component={Announcements} />} />
+      <Route path="/institutions/:id/school/students" component={() => <InstitutionRoute component={Students} />} />
+      <Route path="/institutions/:id/school/classes" component={() => <InstitutionRoute component={Classes} />} />
+      <Route path="/institutions/:id/school/subjects" component={() => <InstitutionRoute component={Subjects} />} />
+      <Route path="/institutions/:id/school/attendance" component={() => <InstitutionRoute component={Attendance} />} />
+      <Route path="/institutions/:id/school/exams" component={() => <InstitutionRoute component={Exams} />} />
+      <Route path="/institutions/:id/school/marks" component={() => <InstitutionRoute component={Marks} />} />
+      <Route path="/institutions/:id/school/report-cards" component={() => <InstitutionRoute component={ReportCards} />} />
+      <Route path="/institutions/:id/school/announcements" component={() => <InstitutionRoute component={Announcements} />} />
 
-      {/* Hospital module */}
-      <Route path="/institutions/:id/hospital/patients" component={() => <ProtectedRoute component={Patients} />} />
-      <Route path="/institutions/:id/hospital/doctors" component={() => <ProtectedRoute component={Doctors} />} />
-      <Route path="/institutions/:id/hospital/appointments" component={() => <ProtectedRoute component={Appointments} />} />
-      <Route path="/institutions/:id/hospital/records" component={() => <ProtectedRoute component={MedicalRecords} />} />
+      <Route path="/institutions/:id/hospital/patients" component={() => <InstitutionRoute component={Patients} />} />
+      <Route path="/institutions/:id/hospital/doctors" component={() => <InstitutionRoute component={Doctors} />} />
+      <Route path="/institutions/:id/hospital/appointments" component={() => <InstitutionRoute component={Appointments} />} />
+      <Route path="/institutions/:id/hospital/records" component={() => <InstitutionRoute component={MedicalRecords} />} />
 
       <Route component={NotFound} />
     </Switch>

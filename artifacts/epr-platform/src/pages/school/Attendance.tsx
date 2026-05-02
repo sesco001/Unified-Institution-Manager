@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import type { SchoolClass, Student, Attendance } from "@workspace/api-client-react";
 
 type AttendanceStatus = "present" | "absent" | "late" | "excused";
@@ -56,7 +57,11 @@ export default function Attendance() {
   );
   const markAtt = useMarkAttendance();
 
-  const classes = classData as SchoolClass[] | undefined;
+  const { user, isTeacher } = useAuth();
+  const allClasses = classData as SchoolClass[] | undefined;
+  const classes = isTeacher && user?.id
+    ? allClasses?.filter(c => (c as SchoolClass & { teacherId?: number | null }).teacherId === user.id)
+    : allClasses;
   const students = studentData as Student[] | undefined;
 
   const setStatus = (studentId: number, status: AttendanceStatus) => {

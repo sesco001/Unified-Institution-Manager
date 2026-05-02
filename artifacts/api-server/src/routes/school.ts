@@ -10,8 +10,11 @@ import {
   MarkAttendanceBody, CreateExamBody, UploadMarksBody,
   CreateAnnouncementBody, GenerateReportCardsBody
 } from "@workspace/api-zod";
+import { requireAuth, requireInstitutionAccess, requireAdminOrAbove, requireTeacherOrAbove, getSessionUser } from "../lib/auth-middleware";
 
 const router: IRouter = Router();
+
+router.use("/schools/:institutionId", requireAuth, requireInstitutionAccess);
 
 // ---- CLASSES ----
 router.get("/schools/:institutionId/classes", async (req, res): Promise<void> => {
@@ -34,7 +37,7 @@ router.get("/schools/:institutionId/classes", async (req, res): Promise<void> =>
   res.json(result);
 });
 
-router.post("/schools/:institutionId/classes", async (req, res): Promise<void> => {
+router.post("/schools/:institutionId/classes", requireAdminOrAbove, async (req, res): Promise<void> => {
   const institutionId = parseInt(Array.isArray(req.params.institutionId) ? req.params.institutionId[0] : req.params.institutionId, 10);
   const parsed = CreateClassBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -53,7 +56,7 @@ router.put("/schools/:institutionId/classes/:classId", async (req, res): Promise
   res.json({ ...cls, createdAt: cls.createdAt.toISOString() });
 });
 
-router.delete("/schools/:institutionId/classes/:classId", async (req, res): Promise<void> => {
+router.delete("/schools/:institutionId/classes/:classId", requireAdminOrAbove, async (req, res): Promise<void> => {
   const classId = parseInt(Array.isArray(req.params.classId) ? req.params.classId[0] : req.params.classId, 10);
   await db.delete(schoolClassesTable).where(eq(schoolClassesTable.id, classId));
   res.json({ success: true, message: "Class deleted" });
@@ -63,8 +66,12 @@ router.delete("/schools/:institutionId/classes/:classId", async (req, res): Prom
 router.get("/schools/:institutionId/subjects", async (req, res): Promise<void> => {
   const institutionId = parseInt(Array.isArray(req.params.institutionId) ? req.params.institutionId[0] : req.params.institutionId, 10);
   const { classId } = req.query as Record<string, string>;
+  const session = getSessionUser(req);
   const conditions = [eq(subjectsTable.institutionId, institutionId)];
   if (classId) conditions.push(eq(subjectsTable.classId, parseInt(classId, 10)));
+  if (session.role === "teacher" && session.userId) {
+    conditions.push(eq(subjectsTable.teacherId, session.userId));
+  }
 
   const subjects = await db.select().from(subjectsTable).where(and(...conditions));
 
@@ -80,7 +87,7 @@ router.get("/schools/:institutionId/subjects", async (req, res): Promise<void> =
   res.json(result);
 });
 
-router.post("/schools/:institutionId/subjects", async (req, res): Promise<void> => {
+router.post("/schools/:institutionId/subjects", requireAdminOrAbove, async (req, res): Promise<void> => {
   const institutionId = parseInt(Array.isArray(req.params.institutionId) ? req.params.institutionId[0] : req.params.institutionId, 10);
   const parsed = CreateSubjectBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -111,7 +118,7 @@ router.get("/schools/:institutionId/students", async (req, res): Promise<void> =
   })));
 });
 
-router.post("/schools/:institutionId/students", async (req, res): Promise<void> => {
+router.post("/schools/:institutionId/students", requireTeacherOrAbove, async (req, res): Promise<void> => {
   const institutionId = parseInt(Array.isArray(req.params.institutionId) ? req.params.institutionId[0] : req.params.institutionId, 10);
   const parsed = CreateStudentBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -259,7 +266,7 @@ router.get("/schools/:institutionId/exams", async (req, res): Promise<void> => {
   res.json(exams.map(({ exam, className }) => ({ ...exam, className, createdAt: exam.createdAt.toISOString() })));
 });
 
-router.post("/schools/:institutionId/exams", async (req, res): Promise<void> => {
+router.post("/schools/:institutionId/exams", requireAdminOrAbove, async (req, res): Promise<void> => {
   const institutionId = parseInt(Array.isArray(req.params.institutionId) ? req.params.institutionId[0] : req.params.institutionId, 10);
   const parsed = CreateExamBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -393,7 +400,7 @@ router.get("/schools/:institutionId/report-cards/:studentId/:examId", async (req
   });
 });
 
-router.post("/schools/:institutionId/report-cards/generate", async (req, res): Promise<void> => {
+router.post("/schools/:institutionId/report-cards/generate", requireAdminOrAbove, async (req, res): Promise<void> => {
   const institutionId = parseInt(Array.isArray(req.params.institutionId) ? req.params.institutionId[0] : req.params.institutionId, 10);
   const parsed = GenerateReportCardsBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }

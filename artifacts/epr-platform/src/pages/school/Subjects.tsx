@@ -15,7 +15,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Subject, SchoolClass, User } from "@workspace/api-client-react";
+
+type UserData = User;
 
 export default function Subjects() {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +33,7 @@ export default function Subjects() {
   const { data: teacherData } = useListUsers({ institutionId, role: "teacher" }, { query: { queryKey: getListUsersQueryKey({ institutionId, role: "teacher" }) } });
   const createSubject = useCreateSubject();
 
+  const { canManage } = useAuth();
   const subjects = data as (Subject & { teacherName: string | null })[] | undefined;
   const classes = classData as SchoolClass[] | undefined;
   const teachers = teacherData as UserData[] | undefined;
@@ -64,7 +68,7 @@ export default function Subjects() {
             <h1 className="text-2xl font-bold">Subjects</h1>
             <p className="text-muted-foreground text-sm">{subjects?.length ?? 0} subjects configured</p>
           </div>
-          <Button onClick={() => setShowCreate(true)}><Plus size={16} className="mr-2" />Add Subject</Button>
+          {canManage && <Button onClick={() => setShowCreate(true)}><Plus size={16} className="mr-2" />Add Subject</Button>}
         </div>
 
         <Card className="border shadow-sm overflow-hidden">
@@ -74,7 +78,7 @@ export default function Subjects() {
             <div className="p-10 text-center text-muted-foreground">
               <BookOpen size={36} className="mx-auto opacity-30 mb-2" />
               <p>No subjects yet.</p>
-              <Button className="mt-3" size="sm" onClick={() => setShowCreate(true)}><Plus size={14} className="mr-1" />Add first subject</Button>
+              {canManage && <Button className="mt-3" size="sm" onClick={() => setShowCreate(true)}><Plus size={14} className="mr-1" />Add first subject</Button>}
             </div>
           ) : (
             <Table>
@@ -105,7 +109,7 @@ export default function Subjects() {
         </Card>
       </div>
 
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+      {canManage && <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Add Subject</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
@@ -161,7 +165,7 @@ export default function Subjects() {
             <Button onClick={handleCreate} disabled={createSubject.isPending}>{createSubject.isPending ? "Saving..." : "Add Subject"}</Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </Layout>
   );
 }
