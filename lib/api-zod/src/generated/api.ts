@@ -94,6 +94,10 @@ export const ListInstitutionsResponseItem = zod.object({
   name: zod.string(),
   type: zod.enum(["school", "hospital", "supermarket", "other"]),
   code: zod.string(),
+  educationSystem: zod
+    .enum(["cbc", "844"])
+    .optional()
+    .describe("Kenya curriculum system (schools only): CBC or 8-4-4"),
   address: zod.string().optional(),
   phone: zod.string().optional(),
   email: zod.string().optional(),
@@ -110,6 +114,10 @@ export const CreateInstitutionBody = zod.object({
   name: zod.string(),
   type: zod.enum(["school", "hospital", "supermarket", "other"]),
   code: zod.string(),
+  educationSystem: zod
+    .enum(["cbc", "844"])
+    .optional()
+    .describe("Kenya curriculum system (schools only)"),
   address: zod.string().optional(),
   phone: zod.string().optional(),
   email: zod.string().optional(),
@@ -128,6 +136,10 @@ export const GetInstitutionResponse = zod.object({
   name: zod.string(),
   type: zod.enum(["school", "hospital", "supermarket", "other"]),
   code: zod.string(),
+  educationSystem: zod
+    .enum(["cbc", "844"])
+    .optional()
+    .describe("Kenya curriculum system (schools only): CBC or 8-4-4"),
   address: zod.string().optional(),
   phone: zod.string().optional(),
   email: zod.string().optional(),
@@ -147,6 +159,10 @@ export const UpdateInstitutionBody = zod.object({
   name: zod.string(),
   type: zod.enum(["school", "hospital", "supermarket", "other"]),
   code: zod.string(),
+  educationSystem: zod
+    .enum(["cbc", "844"])
+    .optional()
+    .describe("Kenya curriculum system (schools only)"),
   address: zod.string().optional(),
   phone: zod.string().optional(),
   email: zod.string().optional(),
@@ -158,6 +174,10 @@ export const UpdateInstitutionResponse = zod.object({
   name: zod.string(),
   type: zod.enum(["school", "hospital", "supermarket", "other"]),
   code: zod.string(),
+  educationSystem: zod
+    .enum(["cbc", "844"])
+    .optional()
+    .describe("Kenya curriculum system (schools only): CBC or 8-4-4"),
   address: zod.string().optional(),
   phone: zod.string().optional(),
   email: zod.string().optional(),
@@ -350,6 +370,12 @@ export const ListClassesResponseItem = zod.object({
   name: zod.string(),
   stream: zod.string().optional(),
   level: zod.string().optional(),
+  curriculumLevel: zod
+    .string()
+    .optional()
+    .describe(
+      "e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary",
+    ),
   institutionId: zod.number(),
   teacherId: zod.number().optional(),
   teacherName: zod.string().optional(),
@@ -369,6 +395,12 @@ export const CreateClassBody = zod.object({
   name: zod.string(),
   stream: zod.string().optional(),
   level: zod.string().optional(),
+  curriculumLevel: zod
+    .string()
+    .optional()
+    .describe(
+      "e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary",
+    ),
   teacherId: zod.number().optional(),
 });
 
@@ -384,6 +416,12 @@ export const UpdateClassBody = zod.object({
   name: zod.string(),
   stream: zod.string().optional(),
   level: zod.string().optional(),
+  curriculumLevel: zod
+    .string()
+    .optional()
+    .describe(
+      "e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary",
+    ),
   teacherId: zod.number().optional(),
 });
 
@@ -392,6 +430,12 @@ export const UpdateClassResponse = zod.object({
   name: zod.string(),
   stream: zod.string().optional(),
   level: zod.string().optional(),
+  curriculumLevel: zod
+    .string()
+    .optional()
+    .describe(
+      "e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary",
+    ),
   institutionId: zod.number(),
   teacherId: zod.number().optional(),
   teacherName: zod.string().optional(),
@@ -775,6 +819,10 @@ export const GetExamCardResponse = zod.object({
     name: zod.string(),
     type: zod.enum(["school", "hospital", "supermarket", "other"]),
     code: zod.string(),
+    educationSystem: zod
+      .enum(["cbc", "844"])
+      .optional()
+      .describe("Kenya curriculum system (schools only): CBC or 8-4-4"),
     address: zod.string().optional(),
     phone: zod.string().optional(),
     email: zod.string().optional(),
@@ -1351,6 +1399,10 @@ export const GetDashboardOverviewResponse = zod.object({
       name: zod.string(),
       type: zod.enum(["school", "hospital", "supermarket", "other"]),
       code: zod.string(),
+      educationSystem: zod
+        .enum(["cbc", "844"])
+        .optional()
+        .describe("Kenya curriculum system (schools only): CBC or 8-4-4"),
       address: zod.string().optional(),
       phone: zod.string().optional(),
       email: zod.string().optional(),

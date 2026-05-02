@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Plus, Search, Building2, School, Hospital, ShoppingCart, MoreHorizontal, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Building2, School, Hospital, ShoppingCart, MoreHorizontal, ExternalLink, Trash2 } from "lucide-react";
 import { useListInstitutions, useCreateInstitution, useDeleteInstitution } from "@workspace/api-client-react";
 import { getListInstitutionsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,11 +24,19 @@ const typeConfig: Record<string, { label: string; color: string; icon: React.Rea
   other: { label: "Other", color: "bg-slate-100 text-slate-700 border-slate-200", icon: <Building2 size={14} /> },
 };
 
+const educationSystemLabel: Record<string, { label: string; color: string }> = {
+  cbc: { label: "CBC", color: "bg-teal-100 text-teal-700 border-teal-200" },
+  "844": { label: "8-4-4", color: "bg-indigo-100 text-indigo-700 border-indigo-200" },
+};
+
 export default function Institutions() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ name: "", type: "school", code: "", address: "", phone: "", email: "" });
+  const [form, setForm] = useState({
+    name: "", type: "school", code: "", educationSystem: "cbc",
+    address: "", phone: "", email: ""
+  });
   const qc = useQueryClient();
   const { toast } = useToast();
 
@@ -46,14 +54,27 @@ export default function Institutions() {
       toast({ title: "Missing fields", description: "Name, type, and code are required", variant: "destructive" });
       return;
     }
-    createInst.mutate({ data: { ...form, isActive: true } }, {
+    const payload: Record<string, unknown> = {
+      name: form.name.trim(),
+      type: form.type,
+      code: form.code.trim().toUpperCase(),
+    };
+    if (form.type === "school" && form.educationSystem) payload.educationSystem = form.educationSystem;
+    if (form.address.trim()) payload.address = form.address.trim();
+    if (form.phone.trim()) payload.phone = form.phone.trim();
+    if (form.email.trim()) payload.email = form.email.trim();
+
+    createInst.mutate({ data: payload as Parameters<typeof createInst.mutate>[0]["data"] }, {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: getListInstitutionsQueryKey() });
         setShowCreate(false);
-        setForm({ name: "", type: "school", code: "", address: "", phone: "", email: "" });
+        setForm({ name: "", type: "school", code: "", educationSystem: "cbc", address: "", phone: "", email: "" });
         toast({ title: "Institution created" });
       },
-      onError: () => toast({ title: "Failed to create institution", variant: "destructive" }),
+      onError: (err: unknown) => {
+        const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? "Code may already be in use.";
+        toast({ title: "Failed to create institution", description: msg, variant: "destructive" });
+      },
     });
   };
 
@@ -80,7 +101,6 @@ export default function Institutions() {
           </Button>
         </div>
 
-        {/* Filters */}
         <div className="flex gap-3 flex-wrap">
           <div className="relative flex-1 min-w-48">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -106,7 +126,6 @@ export default function Institutions() {
           </Select>
         </div>
 
-        {/* List */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-36 rounded-xl" />)}
@@ -121,6 +140,7 @@ export default function Institutions() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {institutions.map(inst => {
               const tc = typeConfig[inst.type] ?? typeConfig.other;
+              const es = inst.educationSystem ? educationSystemLabel[inst.educationSystem] : null;
               return (
                 <Card key={inst.id} data-testid={`card-institution-${inst.id}`} className="border shadow-sm hover:shadow-md transition-shadow group">
                   <CardContent className="p-4">
@@ -150,8 +170,9 @@ export default function Institutions() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
-                    <div className="flex items-center gap-2 mb-3">
+                    <div className="flex items-center gap-2 mb-3 flex-wrap">
                       <Badge className={`text-xs flex items-center gap-1 ${tc.color}`}>{tc.icon}{tc.label}</Badge>
+                      {es && <Badge className={`text-xs font-semibold ${es.color}`}>{es.label}</Badge>}
                       {!inst.isActive && <Badge variant="outline" className="text-xs text-red-500">Inactive</Badge>}
                     </div>
                     {inst.address && <p className="text-xs text-muted-foreground mb-1 truncate">{inst.address}</p>}
@@ -171,7 +192,6 @@ export default function Institutions() {
         )}
       </div>
 
-      {/* Create Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -200,6 +220,30 @@ export default function Institutions() {
                 <Input data-testid="input-institution-code" placeholder="e.g. GFA001" value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} />
               </div>
             </div>
+
+            {form.type === "school" && (
+              <div className="space-y-1.5">
+                <Label>Curriculum System *</Label>
+                <Select value={form.educationSystem} onValueChange={v => setForm(f => ({ ...f, educationSystem: v }))}>
+                  <SelectTrigger data-testid="select-education-system"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cbc">
+                      <div className="flex flex-col text-left">
+                        <span className="font-medium">CBC — Competency Based Curriculum</span>
+                        <span className="text-xs text-muted-foreground">PP1-PP2 · Grade 1-6 · Grade 7-9 · Grade 10-12</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="844">
+                      <div className="flex flex-col text-left">
+                        <span className="font-medium">8-4-4 System</span>
+                        <span className="text-xs text-muted-foreground">Std 1-8 · Form 1-4</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <Label>Address</Label>
               <Input placeholder="Physical address" value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />

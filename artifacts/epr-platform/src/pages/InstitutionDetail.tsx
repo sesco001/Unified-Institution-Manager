@@ -11,7 +11,7 @@ import type { Institution, InstitutionStats } from "@workspace/api-client-react"
 
 const schoolModules = [
   { label: "Students", href: "school/students", icon: "👩‍🎓", desc: "Student registry & enrollment" },
-  { label: "Classes", href: "school/classes", icon: "🏫", desc: "Class management & streams" },
+  { label: "Classes", href: "school/classes", icon: "🏫", desc: "CBC / 8-4-4 class management" },
   { label: "Subjects", href: "school/subjects", icon: "📚", desc: "Curriculum & subject allocation" },
   { label: "Attendance", href: "school/attendance", icon: "✅", desc: "Daily attendance register" },
   { label: "Exams", href: "school/exams", icon: "📝", desc: "Exam management & cards" },

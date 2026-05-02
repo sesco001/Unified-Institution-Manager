@@ -9,6 +9,7 @@ export const schoolClassesTable = pgTable("school_classes", {
   name: text("name").notNull(),
   stream: text("stream"),
   level: text("level"),
+  curriculumLevel: text("curriculum_level"), // pre_primary | lower_primary | upper_primary | junior_secondary | senior_secondary | primary | secondary
   institutionId: integer("institution_id").notNull().references(() => institutionsTable.id),
   teacherId: integer("teacher_id").references(() => usersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

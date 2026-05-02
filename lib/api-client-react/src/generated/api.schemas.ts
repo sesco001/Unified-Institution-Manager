@@ -66,11 +66,24 @@ export const InstitutionType = {
   other: "other",
 } as const;
 
+/**
+ * Kenya curriculum system (schools only): CBC or 8-4-4
+ */
+export type InstitutionEducationSystem =
+  (typeof InstitutionEducationSystem)[keyof typeof InstitutionEducationSystem];
+
+export const InstitutionEducationSystem = {
+  cbc: "cbc",
+  NUMBER_844: "844",
+} as const;
+
 export interface Institution {
   id: number;
   name: string;
   type: InstitutionType;
   code: string;
+  /** Kenya curriculum system (schools only): CBC or 8-4-4 */
+  educationSystem?: InstitutionEducationSystem;
   address?: string;
   phone?: string;
   email?: string;
@@ -89,10 +102,23 @@ export const CreateInstitutionBodyType = {
   other: "other",
 } as const;
 
+/**
+ * Kenya curriculum system (schools only)
+ */
+export type CreateInstitutionBodyEducationSystem =
+  (typeof CreateInstitutionBodyEducationSystem)[keyof typeof CreateInstitutionBodyEducationSystem];
+
+export const CreateInstitutionBodyEducationSystem = {
+  cbc: "cbc",
+  NUMBER_844: "844",
+} as const;
+
 export interface CreateInstitutionBody {
   name: string;
   type: CreateInstitutionBodyType;
   code: string;
+  /** Kenya curriculum system (schools only) */
+  educationSystem?: CreateInstitutionBodyEducationSystem;
   address?: string;
   phone?: string;
   email?: string;
@@ -147,6 +173,8 @@ export interface SchoolClass {
   name: string;
   stream?: string;
   level?: string;
+  /** e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary */
+  curriculumLevel?: string;
   institutionId: number;
   teacherId?: number;
   teacherName?: string;
@@ -158,6 +186,8 @@ export interface CreateClassBody {
   name: string;
   stream?: string;
   level?: string;
+  /** e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary */
+  curriculumLevel?: string;
   teacherId?: number;
 }
 

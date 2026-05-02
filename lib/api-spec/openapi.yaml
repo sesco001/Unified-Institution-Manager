@@ -1470,6 +1470,10 @@ components:
           enum: [school, hospital, supermarket, other]
         code:
           type: string
+        educationSystem:
+          type: string
+          enum: [cbc, "844"]
+          description: "Kenya curriculum system (schools only): CBC or 8-4-4"
         address:
           type: string
         phone:
@@ -1494,6 +1498,10 @@ components:
           enum: [school, hospital, supermarket, other]
         code:
           type: string
+        educationSystem:
+          type: string
+          enum: [cbc, "844"]
+          description: "Kenya curriculum system (schools only)"
         address:
           type: string
         phone:
@@ -1588,6 +1596,9 @@ components:
           type: string
         level:
           type: string
+        curriculumLevel:
+          type: string
+          description: "e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary"
         institutionId:
           type: integer
         teacherId:
@@ -1609,6 +1620,9 @@ components:
           type: string
         level:
           type: string
+        curriculumLevel:
+          type: string
+          description: "e.g. pre_primary, lower_primary, upper_primary, junior_secondary, senior_secondary, primary, secondary"
         teacherId:
           type: integer
       required: [name]

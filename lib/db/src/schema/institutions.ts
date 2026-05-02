@@ -7,6 +7,7 @@ export const institutionsTable = pgTable("institutions", {
   name: text("name").notNull(),
   type: text("type").notNull(), // school, hospital, supermarket, other
   code: text("code").notNull().unique(),
+  educationSystem: text("education_system"), // cbc | 844 (only for schools)
   address: text("address"),
   phone: text("phone"),
   email: text("email"),
