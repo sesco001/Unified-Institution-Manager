@@ -1,27 +1,93 @@
-# Workspace
+# InstitutionPro ERP Platform
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Multi-institution ERP platform built as a pnpm monorepo. Supports schools, hospitals, and other organisations from a single web interface.
 
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
+- **Node.js**: 24
+- **TypeScript**: 5.9
+- **API framework**: Express 5 (artifact: `artifacts/api-server`)
+- **Frontend**: React + Vite + shadcn/ui (artifact: `artifacts/epr-platform`)
+- **Database**: PostgreSQL + Drizzle ORM (lib: `lib/db`)
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **API codegen**: Orval — OpenAPI spec → React Query hooks + Zod schemas
+- **Auth**: Session-based (express-session + SHA256 password hashing)
+- **Theme**: Navy/teal dark login, light sidebar layout
+
+## Default Credentials
+
+- **Username**: `admin`
+- **Password**: `admin123`
+- **Role**: `super_admin`
 
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `pnpm --filter @workspace/scripts run seed` — reseed admin user + sample institutions
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Architecture
+
+```
+artifacts/
+  api-server/         Express 5 API on port 8080, proxied via /api
+  epr-platform/       React+Vite frontend on port 25139, proxied via /
+lib/
+  db/                 Drizzle ORM schemas + migrations
+  api-spec/           OpenAPI spec (openapi.yaml)
+  api-zod/            Generated Zod schemas
+  api-client-react/   Generated React Query hooks
+scripts/
+  src/seed.ts         DB seed (admin user + sample data)
+```
+
+## Database Schema (15 tables)
+
+- `users`, `institutions`, `activity_log`
+- School: `school_classes`, `subjects`, `students`, `attendance`, `exams`, `marks`, `report_cards`, `announcements`
+- Hospital: `patients`, `doctors`, `appointments`, `medical_records`
+
+## API Routes
+
+| Group | Base Path |
+|-------|-----------|
+| Auth | `/api/auth` — login, logout, /me |
+| Institutions | `/api/institutions` |
+| Users | `/api/users` |
+| School | `/api/school/:institutionId/*` — classes, subjects, students, attendance, exams, marks, report-cards, announcements |
+| Hospital | `/api/hospital/:institutionId/*` — patients, doctors, appointments, medical-records |
+| Dashboard | `/api/dashboard` — overview, activity |
+
+## Frontend Pages
+
+- `/` — Login
+- `/portal` — Student/Parent portal (public, access by admission number)
+- `/dashboard` — Stats overview + recent activity
+- `/institutions` — Manage institutions
+- `/institutions/:id` — Institution detail (school or hospital modules)
+- `/users` — Platform user management
+- **School modules**: students, classes, subjects, attendance, exams, marks, report-cards, announcements
+- **Hospital modules**: patients, doctors, appointments, medical-records
+
+## Features
+
+- Multi-institution, multi-type (school/hospital/other)
+- Attendance register with per-student status (present/absent/late/excused)
+- Exam marks upload by subject; auto-calculated mean, grade, position
+- Report cards accessible via student/parent portal (admission number)
+- Hospital: patient registry, doctor roster, appointment booking, medical records
+- Announcements with audience targeting (all/teachers/students/parents)
+- Activity log on all write operations
+
+## Password Hashing
+
+SHA256 with salt: `sha256(password + "epr_salt_2024")`
+
+## Sample Data (seeded)
+
+- Institution: Greenfield Academy (GFA001) — school
+- Institution: Kenya Medical Hospital (KMH001) — hospital

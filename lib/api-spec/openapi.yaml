@@ -1,22 +1,36 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Multi-institution ERP Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: institutions
+  - name: users
+  - name: auth
+  - name: school-students
+  - name: school-classes
+  - name: school-subjects
+  - name: school-attendance
+  - name: school-exams
+  - name: school-marks
+  - name: school-report-cards
+  - name: school-announcements
+  - name: hospital-patients
+  - name: hospital-doctors
+  - name: hospital-appointments
+  - name: hospital-records
+  - name: dashboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,1379 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # Institutions
+  /institutions:
+    get:
+      operationId: listInstitutions
+      tags: [institutions]
+      summary: List all institutions
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [school, hospital, supermarket, other]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of institutions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Institution"
+    post:
+      operationId: createInstitution
+      tags: [institutions]
+      summary: Create institution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInstitutionBody"
+      responses:
+        "201":
+          description: Institution created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Institution"
+
+  /institutions/{institutionId}:
+    get:
+      operationId: getInstitution
+      tags: [institutions]
+      summary: Get institution by ID
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Institution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Institution"
+    put:
+      operationId: updateInstitution
+      tags: [institutions]
+      summary: Update institution
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInstitutionBody"
+      responses:
+        "200":
+          description: Institution updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Institution"
+    delete:
+      operationId: deleteInstitution
+      tags: [institutions]
+      summary: Delete institution
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /institutions/{institutionId}/stats:
+    get:
+      operationId: getInstitutionStats
+      tags: [institutions]
+      summary: Get institution statistics
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstitutionStats"
+
+  # Users
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      parameters:
+        - name: institutionId
+          in: query
+          schema:
+            type: integer
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [super_admin, admin, teacher, student, parent, doctor, nurse, receptionist, cashier]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserBody"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # School - Classes
+  /schools/{institutionId}/classes:
+    get:
+      operationId: listClasses
+      tags: [school-classes]
+      summary: List classes for a school
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Classes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SchoolClass"
+    post:
+      operationId: createClass
+      tags: [school-classes]
+      summary: Create class
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClassBody"
+      responses:
+        "201":
+          description: Class created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolClass"
+
+  /schools/{institutionId}/classes/{classId}:
+    put:
+      operationId: updateClass
+      tags: [school-classes]
+      summary: Update class
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClassBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolClass"
+    delete:
+      operationId: deleteClass
+      tags: [school-classes]
+      summary: Delete class
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # School - Subjects
+  /schools/{institutionId}/subjects:
+    get:
+      operationId: listSubjects
+      tags: [school-subjects]
+      summary: List subjects
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [school-subjects]
+      summary: Create subject
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectBody"
+      responses:
+        "201":
+          description: Subject created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  # School - Students
+  /schools/{institutionId}/students:
+    get:
+      operationId: listStudents
+      tags: [school-students]
+      summary: List students
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [school-students]
+      summary: Create/enrol student
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "201":
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /schools/{institutionId}/students/{studentId}:
+    get:
+      operationId: getStudent
+      tags: [school-students]
+      summary: Get student details
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    put:
+      operationId: updateStudent
+      tags: [school-students]
+      summary: Update student
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    delete:
+      operationId: deleteStudent
+      tags: [school-students]
+      summary: Delete student
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /schools/{institutionId}/students/by-admission/{admissionNumber}:
+    get:
+      operationId: getStudentByAdmission
+      tags: [school-students]
+      summary: Get student by admission number (parent portal)
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: admissionNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  # School - Attendance
+  /schools/{institutionId}/attendance:
+    get:
+      operationId: listAttendance
+      tags: [school-attendance]
+      summary: List attendance records
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Attendance records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Attendance"
+    post:
+      operationId: markAttendance
+      tags: [school-attendance]
+      summary: Mark attendance for a class
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkAttendanceBody"
+      responses:
+        "201":
+          description: Attendance marked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /schools/{institutionId}/attendance/summary:
+    get:
+      operationId: getAttendanceSummary
+      tags: [school-attendance]
+      summary: Get attendance summary for a class/period
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+        - name: month
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attendance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceSummary"
+
+  # School - Exams
+  /schools/{institutionId}/exams:
+    get:
+      operationId: listExams
+      tags: [school-exams]
+      summary: List exams
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+        - name: term
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Exams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exam"
+    post:
+      operationId: createExam
+      tags: [school-exams]
+      summary: Create exam
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExamBody"
+      responses:
+        "201":
+          description: Exam created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+
+  /schools/{institutionId}/exams/{examId}/card:
+    get:
+      operationId: getExamCard
+      tags: [school-exams]
+      summary: Generate exam card for a student
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Exam card data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamCard"
+
+  # School - Marks
+  /schools/{institutionId}/marks:
+    get:
+      operationId: listMarks
+      tags: [school-marks]
+      summary: List marks
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: examId
+          in: query
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+        - name: subjectId
+          in: query
+          schema:
+            type: integer
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Mark"
+    post:
+      operationId: uploadMarks
+      tags: [school-marks]
+      summary: Upload/enter marks for a subject
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadMarksBody"
+      responses:
+        "201":
+          description: Marks uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # School - Report Cards
+  /schools/{institutionId}/report-cards:
+    get:
+      operationId: listReportCards
+      tags: [school-report-cards]
+      summary: List report cards
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: examId
+          in: query
+          schema:
+            type: integer
+        - name: classId
+          in: query
+          schema:
+            type: integer
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportCard"
+
+  /schools/{institutionId}/report-cards/{studentId}/{examId}:
+    get:
+      operationId: getReportCard
+      tags: [school-report-cards]
+      summary: Get individual report card
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCard"
+
+  /schools/{institutionId}/report-cards/generate:
+    post:
+      operationId: generateReportCards
+      tags: [school-report-cards]
+      summary: Generate report cards for an exam (auto-calculate means and grades)
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateReportCardsBody"
+      responses:
+        "200":
+          description: Report cards generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # School - Announcements
+  /schools/{institutionId}/announcements:
+    get:
+      operationId: listAnnouncements
+      tags: [school-announcements]
+      summary: List announcements
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: audience
+          in: query
+          schema:
+            type: string
+            enum: [all, teachers, students, parents]
+      responses:
+        "200":
+          description: Announcements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Announcement"
+    post:
+      operationId: createAnnouncement
+      tags: [school-announcements]
+      summary: Create announcement
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAnnouncementBody"
+      responses:
+        "201":
+          description: Announcement created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+
+  /schools/{institutionId}/announcements/{announcementId}:
+    delete:
+      operationId: deleteAnnouncement
+      tags: [school-announcements]
+      summary: Delete announcement
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # Hospital - Patients
+  /hospitals/{institutionId}/patients:
+    get:
+      operationId: listPatients
+      tags: [hospital-patients]
+      summary: List patients
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, discharged, outpatient, inpatient]
+      responses:
+        "200":
+          description: Patients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Patient"
+    post:
+      operationId: registerPatient
+      tags: [hospital-patients]
+      summary: Register patient
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePatientBody"
+      responses:
+        "201":
+          description: Patient registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /hospitals/{institutionId}/patients/{patientId}:
+    get:
+      operationId: getPatient
+      tags: [hospital-patients]
+      summary: Get patient details
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Patient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+    put:
+      operationId: updatePatient
+      tags: [hospital-patients]
+      summary: Update patient
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePatientBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  # Hospital - Doctors
+  /hospitals/{institutionId}/doctors:
+    get:
+      operationId: listDoctors
+      tags: [hospital-doctors]
+      summary: List doctors
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: specialization
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Doctors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Doctor"
+    post:
+      operationId: createDoctor
+      tags: [hospital-doctors]
+      summary: Create doctor record
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDoctorBody"
+      responses:
+        "201":
+          description: Doctor created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doctor"
+
+  # Hospital - Appointments
+  /hospitals/{institutionId}/appointments:
+    get:
+      operationId: listAppointments
+      tags: [hospital-appointments]
+      summary: List appointments
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: doctorId
+          in: query
+          schema:
+            type: integer
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [scheduled, completed, cancelled, no_show]
+        - name: date
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: createAppointment
+      tags: [hospital-appointments]
+      summary: Book appointment
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAppointmentBody"
+      responses:
+        "201":
+          description: Appointment booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /hospitals/{institutionId}/appointments/{appointmentId}:
+    put:
+      operationId: updateAppointment
+      tags: [hospital-appointments]
+      summary: Update appointment status
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAppointmentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  # Hospital - Medical Records
+  /hospitals/{institutionId}/records:
+    get:
+      operationId: listMedicalRecords
+      tags: [hospital-records]
+      summary: List medical records
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: doctorId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medical records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MedicalRecord"
+    post:
+      operationId: createMedicalRecord
+      tags: [hospital-records]
+      summary: Create medical record
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMedicalRecordBody"
+      responses:
+        "201":
+          description: Record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalRecord"
+
+  /hospitals/{institutionId}/records/{recordId}:
+    get:
+      operationId: getMedicalRecord
+      tags: [hospital-records]
+      summary: Get medical record
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: recordId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medical record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalRecord"
+
+  # Dashboard
+  /dashboard/overview:
+    get:
+      operationId: getDashboardOverview
+      tags: [dashboard]
+      summary: Get platform-wide dashboard overview
+      responses:
+        "200":
+          description: Dashboard overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOverview"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      parameters:
+        - name: institutionId
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /hospitals/{institutionId}/stats:
+    get:
+      operationId: getHospitalStats
+      tags: [hospital-appointments]
+      summary: Get hospital statistics
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hospital stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalStats"
+
+  /schools/{institutionId}/stats:
+    get:
+      operationId: getSchoolStats
+      tags: [school-students]
+      summary: Get school statistics
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: School stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolStats"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +1418,928 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error]
+
+    LoginBody:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        institutionCode:
+          type: string
+      required: [username, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required: [user, token]
+
+    Institution:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [school, hospital, supermarket, other]
+        code:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        logoUrl:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, name, type, code, isActive, createdAt]
+
+    CreateInstitutionBody:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [school, hospital, supermarket, other]
+        code:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        logoUrl:
+          type: string
+      required: [name, type, code]
+
+    InstitutionStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        activeUsers:
+          type: integer
+        type:
+          type: string
+        moduleStats:
+          type: object
+      required: [totalUsers, activeUsers, type]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, admin, teacher, student, parent, doctor, nurse, receptionist, cashier]
+        institutionId:
+          type: integer
+        isActive:
+          type: boolean
+        phone:
+          type: string
+        createdAt:
+          type: string
+      required: [id, username, fullName, role, isActive, createdAt]
+
+    CreateUserBody:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, admin, teacher, student, parent, doctor, nurse, receptionist, cashier]
+        institutionId:
+          type: integer
+        phone:
+          type: string
+      required: [username, fullName, password, role]
+
+    UpdateUserBody:
+      type: object
+      properties:
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+        institutionId:
+          type: integer
+        phone:
+          type: string
+        isActive:
+          type: boolean
+
+    SchoolClass:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        stream:
+          type: string
+        level:
+          type: string
+        institutionId:
+          type: integer
+        teacherId:
+          type: integer
+        teacherName:
+          type: string
+        studentCount:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, name, institutionId, createdAt]
+
+    CreateClassBody:
+      type: object
+      properties:
+        name:
+          type: string
+        stream:
+          type: string
+        level:
+          type: string
+        teacherId:
+          type: integer
+      required: [name]
+
+    Subject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        classId:
+          type: integer
+        institutionId:
+          type: integer
+        teacherId:
+          type: integer
+        teacherName:
+          type: string
+        isCore:
+          type: boolean
+        maxMarks:
+          type: integer
+      required: [id, name, institutionId]
+
+    CreateSubjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        classId:
+          type: integer
+        teacherId:
+          type: integer
+        isCore:
+          type: boolean
+        maxMarks:
+          type: integer
+      required: [name]
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        admissionNumber:
+          type: string
+        fullName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other]
+        classId:
+          type: integer
+        className:
+          type: string
+        institutionId:
+          type: integer
+        parentName:
+          type: string
+        parentPhone:
+          type: string
+        parentEmail:
+          type: string
+        address:
+          type: string
+        isActive:
+          type: boolean
+        enrolledAt:
+          type: string
+        photoUrl:
+          type: string
+      required: [id, admissionNumber, fullName, institutionId, isActive, enrolledAt]
+
+    CreateStudentBody:
+      type: object
+      properties:
+        admissionNumber:
+          type: string
+        fullName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other]
+        classId:
+          type: integer
+        parentName:
+          type: string
+        parentPhone:
+          type: string
+        parentEmail:
+          type: string
+        address:
+          type: string
+        photoUrl:
+          type: string
+      required: [admissionNumber, fullName]
+
+    Attendance:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        admissionNumber:
+          type: string
+        classId:
+          type: integer
+        className:
+          type: string
+        date:
+          type: string
+        status:
+          type: string
+          enum: [present, absent, late, excused]
+        markedBy:
+          type: integer
+        remarks:
+          type: string
+        institutionId:
+          type: integer
+      required: [id, studentId, classId, date, status, institutionId]
+
+    MarkAttendanceBody:
+      type: object
+      properties:
+        classId:
+          type: integer
+        date:
+          type: string
+        records:
+          type: array
+          items:
+            type: object
+            properties:
+              studentId:
+                type: integer
+              status:
+                type: string
+                enum: [present, absent, late, excused]
+              remarks:
+                type: string
+            required: [studentId, status]
+      required: [classId, date, records]
+
+    AttendanceSummary:
+      type: object
+      properties:
+        totalDays:
+          type: integer
+        presentCount:
+          type: integer
+        absentCount:
+          type: integer
+        lateCount:
+          type: integer
+        byStudent:
+          type: array
+          items:
+            type: object
+            properties:
+              studentId:
+                type: integer
+              studentName:
+                type: string
+              admissionNumber:
+                type: string
+              present:
+                type: integer
+              absent:
+                type: integer
+              late:
+                type: integer
+              percentage:
+                type: number
+            required: [studentId, studentName, admissionNumber, present, absent, late, percentage]
+      required: [totalDays, presentCount, absentCount, lateCount, byStudent]
+
+    Exam:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        term:
+          type: string
+        year:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        institutionId:
+          type: integer
+        classId:
+          type: integer
+        className:
+          type: string
+        status:
+          type: string
+          enum: [upcoming, ongoing, completed]
+        createdAt:
+          type: string
+      required: [id, name, institutionId, status, createdAt]
+
+    CreateExamBody:
+      type: object
+      properties:
+        name:
+          type: string
+        term:
+          type: string
+        year:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        classId:
+          type: integer
+      required: [name, term, year]
+
+    ExamCard:
+      type: object
+      properties:
+        student:
+          $ref: "#/components/schemas/Student"
+        exam:
+          $ref: "#/components/schemas/Exam"
+        institution:
+          $ref: "#/components/schemas/Institution"
+        subjects:
+          type: array
+          items:
+            type: object
+            properties:
+              subjectName:
+                type: string
+              subjectCode:
+                type: string
+              scheduledDate:
+                type: string
+              scheduledTime:
+                type: string
+              venue:
+                type: string
+            required: [subjectName]
+      required: [student, exam, institution, subjects]
+
+    Mark:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        admissionNumber:
+          type: string
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        examId:
+          type: integer
+        marksObtained:
+          type: number
+        maxMarks:
+          type: number
+        grade:
+          type: string
+        remarks:
+          type: string
+        uploadedBy:
+          type: integer
+        institutionId:
+          type: integer
+      required: [id, studentId, subjectId, examId, marksObtained, maxMarks, institutionId]
+
+    UploadMarksBody:
+      type: object
+      properties:
+        examId:
+          type: integer
+        subjectId:
+          type: integer
+        marks:
+          type: array
+          items:
+            type: object
+            properties:
+              studentId:
+                type: integer
+              marksObtained:
+                type: number
+              remarks:
+                type: string
+            required: [studentId, marksObtained]
+      required: [examId, subjectId, marks]
+
+    ReportCard:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        admissionNumber:
+          type: string
+        className:
+          type: string
+        examId:
+          type: integer
+        examName:
+          type: string
+        term:
+          type: string
+        year:
+          type: string
+        institutionId:
+          type: integer
+        totalMarks:
+          type: number
+        maxTotalMarks:
+          type: number
+        mean:
+          type: number
+        grade:
+          type: string
+        position:
+          type: integer
+        classSize:
+          type: integer
+        teacherComment:
+          type: string
+        principalComment:
+          type: string
+        subjectResults:
+          type: array
+          items:
+            type: object
+            properties:
+              subjectName:
+                type: string
+              marksObtained:
+                type: number
+              maxMarks:
+                type: number
+              grade:
+                type: string
+              position:
+                type: integer
+              remarks:
+                type: string
+            required: [subjectName, marksObtained, maxMarks, grade]
+        generatedAt:
+          type: string
+      required: [id, studentId, studentName, admissionNumber, examId, institutionId, mean, grade]
+
+    GenerateReportCardsBody:
+      type: object
+      properties:
+        examId:
+          type: integer
+        classId:
+          type: integer
+        gradingSystem:
+          type: string
+          enum: [kenya_cbc, kenya_8_4_4, percentage, custom]
+      required: [examId]
+
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        audience:
+          type: string
+          enum: [all, teachers, students, parents]
+        institutionId:
+          type: integer
+        createdBy:
+          type: integer
+        createdByName:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        expiresAt:
+          type: string
+      required: [id, title, content, audience, institutionId, isActive, createdAt]
+
+    CreateAnnouncementBody:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        audience:
+          type: string
+          enum: [all, teachers, students, parents]
+        expiresAt:
+          type: string
+      required: [title, content, audience]
+
+    Patient:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientNumber:
+          type: string
+        fullName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other]
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        bloodGroup:
+          type: string
+        allergies:
+          type: string
+        emergencyContact:
+          type: string
+        emergencyPhone:
+          type: string
+        status:
+          type: string
+          enum: [active, discharged, outpatient, inpatient]
+        institutionId:
+          type: integer
+        registeredAt:
+          type: string
+        photoUrl:
+          type: string
+      required: [id, patientNumber, fullName, institutionId, status, registeredAt]
+
+    CreatePatientBody:
+      type: object
+      properties:
+        fullName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other]
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        bloodGroup:
+          type: string
+        allergies:
+          type: string
+        emergencyContact:
+          type: string
+        emergencyPhone:
+          type: string
+      required: [fullName, gender]
+
+    Doctor:
+      type: object
+      properties:
+        id:
+          type: integer
+        employeeId:
+          type: string
+        fullName:
+          type: string
+        specialization:
+          type: string
+        qualification:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        institutionId:
+          type: integer
+        isAvailable:
+          type: boolean
+        userId:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, employeeId, fullName, specialization, institutionId, isAvailable, createdAt]
+
+    CreateDoctorBody:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        fullName:
+          type: string
+        specialization:
+          type: string
+        qualification:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        userId:
+          type: integer
+      required: [fullName, specialization]
+
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        patientName:
+          type: string
+        patientNumber:
+          type: string
+        doctorId:
+          type: integer
+        doctorName:
+          type: string
+        specialization:
+          type: string
+        appointmentDate:
+          type: string
+        appointmentTime:
+          type: string
+        status:
+          type: string
+          enum: [scheduled, completed, cancelled, no_show]
+        type:
+          type: string
+          enum: [consultation, follow_up, emergency, routine_checkup]
+        notes:
+          type: string
+        institutionId:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, patientId, doctorId, appointmentDate, status, institutionId, createdAt]
+
+    CreateAppointmentBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        doctorId:
+          type: integer
+        appointmentDate:
+          type: string
+        appointmentTime:
+          type: string
+        type:
+          type: string
+          enum: [consultation, follow_up, emergency, routine_checkup]
+        notes:
+          type: string
+      required: [patientId, doctorId, appointmentDate, appointmentTime, type]
+
+    UpdateAppointmentBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [scheduled, completed, cancelled, no_show]
+        notes:
+          type: string
+        appointmentDate:
+          type: string
+        appointmentTime:
+          type: string
+
+    MedicalRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        patientName:
+          type: string
+        doctorId:
+          type: integer
+        doctorName:
+          type: string
+        appointmentId:
+          type: integer
+        diagnosis:
+          type: string
+        symptoms:
+          type: string
+        prescription:
+          type: string
+        labResults:
+          type: string
+        notes:
+          type: string
+        followUpDate:
+          type: string
+        institutionId:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, patientId, doctorId, diagnosis, institutionId, createdAt]
+
+    CreateMedicalRecordBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        doctorId:
+          type: integer
+        appointmentId:
+          type: integer
+        diagnosis:
+          type: string
+        symptoms:
+          type: string
+        prescription:
+          type: string
+        labResults:
+          type: string
+        notes:
+          type: string
+        followUpDate:
+          type: string
+      required: [patientId, doctorId, diagnosis]
+
+    DashboardOverview:
+      type: object
+      properties:
+        totalInstitutions:
+          type: integer
+        schoolCount:
+          type: integer
+        hospitalCount:
+          type: integer
+        otherCount:
+          type: integer
+        totalUsers:
+          type: integer
+        recentInstitutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Institution"
+      required: [totalInstitutions, schoolCount, hospitalCount, otherCount, totalUsers, recentInstitutions]
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        institutionName:
+          type: string
+        institutionType:
+          type: string
+        createdAt:
+          type: string
+        actorName:
+          type: string
+      required: [id, type, description, createdAt]
+
+    HospitalStats:
+      type: object
+      properties:
+        totalPatients:
+          type: integer
+        inpatients:
+          type: integer
+        outpatients:
+          type: integer
+        totalDoctors:
+          type: integer
+        todayAppointments:
+          type: integer
+        pendingAppointments:
+          type: integer
+        completedToday:
+          type: integer
+      required: [totalPatients, inpatients, outpatients, totalDoctors, todayAppointments, pendingAppointments, completedToday]
+
+    SchoolStats:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalTeachers:
+          type: integer
+        totalClasses:
+          type: integer
+        totalSubjects:
+          type: integer
+        todayAttendanceRate:
+          type: number
+        activeExams:
+          type: integer
+        recentAnnouncements:
+          type: integer
+      required: [totalStudents, totalTeachers, totalClasses, totalSubjects, todayAttendanceRate, activeExams, recentAnnouncements]
